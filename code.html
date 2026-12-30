@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>今天吃什麼早餐</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang TC", "Microsoft JhengHei", sans-serif;
+    }
+
+    body {
+      margin: 0;
+      padding: 16px;
+      min-height: 100vh;
+      min-height: 100dvh;
+      background: linear-gradient(135deg, #f0f4f8 0%, #d9e2ec 100%);
+      color: #1e293b;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+    }
+
+    .card {
+      width: 100%;
+      max-width: 440px;
+      background: #ffffff;
+      border-radius: 24px;
+      padding: 24px 20px;
+      box-shadow: 0 12px 32px rgba(15, 23, 42, 0.08);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    h1 {
+      margin: 0 0 16px 0;
+      font-size: 22px;
+      font-weight: 800;
+      color: #0f172a;
+      letter-spacing: 0.5px;
+    }
+
+    .wheel-wrapper {
+      position: relative;
+      width: 100%;
+      max-width: 320px;
+      aspect-ratio: 1 / 1;
+      margin: 8px 0 20px 0;
+    }
+
+    .pointer {
+      position: absolute;
+      top: -10px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 0;
+      height: 0;
+      border-left: 14px solid transparent;
+      border-right: 14px solid transparent;
+      border-top: 28px solid #ef4444;
+      z-index: 10;
+      filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.25));
+    }
+
+    .center-dot {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 24px;
+      height: 24px;
+      background: #ffffff;
+      border: 4px solid #334155;
+      border-radius: 50%;
+      z-index: 5;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+    }
+
+    canvas {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.12);
+      transition: transform 4.2s cubic-bezier(0.12, 0.8, 0.15, 1);
+      display: block;
+    }
+
+    .btn-spin {
+      width: 100%;
+      max-width: 260px;
+      padding: 15px 0;
+      font-size: 18px;
+      font-weight: 700;
+      color: #ffffff;
+      background: #2563eb;
+      border: none;
+      border-radius: 999px;
+      cursor: pointer;
+      box-shadow: 0 6px 16px rgba(37, 99, 235, 0.3);
+      transition: transform 0.1s, background 0.2s;
+      touch-action: manipulation;
+    }
+
+    .btn-spin:active {
+      transform: scale(0.96);
+    }
+
+    .btn-spin:disabled {
+      background: #94a3b8;
+      box-shadow: none;
+      cursor: not-allowed;
+    }
+
+    .result-box {
+      margin-top: 18px;
+      width: 100%;
+      min-height: 52px;
+      padding: 12px 16px;
+      border-radius: 14px;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 19px;
+      font-weight: 700;
+      color: #334155;
+      text-align: center;
+      transition: all 0.3s;
+    }
+
+    .result-box.winner {
+      background: #fef3c7;
+      border-color: #fcd34d;
+      color: #b45309;
+      transform: scale(1.02);
+    }
+
+    /* 可折疊的臨時編輯區 */
+    details {
+      width: 100%;
+      margin-top: 20px;
+      border-top: 1px solid #e2e8f0;
+      padding-top: 14px;
+    }
+
+    summary {
+      font-size: 14px;
+      font-weight: 600;
+      color: #64748b;
+      cursor: pointer;
+      list-style: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      user-select: none;
+    }
+
+    summary::-webkit-details-marker {
+      display: none;
+    }
+
+    .editor-area {
+      margin-top: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    textarea {
+      width: 100%;
+      height: 120px;
+      padding: 12px;
+      border: 1px solid #cbd5e1;
+      border-radius: 12px;
+      font-size: 15px;
+      line-height: 1.5;
+      resize: vertical;
+      color: #1e293b;
+    }
+
+    .editor-actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    .btn-sm {
+      flex: 1;
+      padding: 10px;
+      font-size: 14px;
+      font-weight: 600;
+      border: none;
+      border-radius: 10px;
+      cursor: pointer;
+    }
+
+    .btn-apply {
+      background: #10b981;
+      color: #fff;
+    }
+
+    .btn-reset {
+      background: #e2e8f0;
+      color: #475569;
+    }
+
+    .hint {
+      font-size: 12px;
+      color: #94a3b8;
+      margin: 0;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="card">
+    <h1>今天要選什麼？</h1>
+
+    <div class="wheel-wrapper">
+      <div class="pointer"></div>
+      <div class="center-dot"></div>
+      <canvas id="wheelCanvas"></canvas>
+    </div>
+
+    <button id="spinBtn" class="btn-spin" onclick="spinWheel()">開始轉動！</button>
+
+    <div id="resultBox" class="result-box">準備好了就按開始</div>
+
+    <details>
+      <summary>
+        <span>臨時修改這次的選項（不影響別人）</span>
+        <span>▼</span>
+      </summary>
+      <div class="editor-area">
+        <p class="hint">每行輸入一個選項：</p>
+        <textarea id="optionsInput"></textarea>
+        <div class="editor-actions">
+          <button class="btn-sm btn-apply" onclick="applyCustomOptions()">套用選項</button>
+          <button class="btn-sm btn-reset" onclick="resetOptions()">還原預設</button>
+        </div>
+      </div>
+    </details>
+  </div>
+
+  <script>
+    // ==========================================
+    // ★ 你只需要改這裡的清單，就能永久更新預設選項
+    // ==========================================
+    const DEFAULT_OPTIONS = [
+      '麥味登',
+      '麥當勞',
+      'Q BURBER'
+    ];
+    // ==========================================
+
+    const COLORS = [
+      '#3b82f6', '#10b981', '#f59e0b', '#ef4444',
+      '#8b5cf6', '#ec4899', '#14b8a6', '#f97316',
+      '#6366f1', '#84cc16', '#06b6d4', '#e11d48'
+    ];
+
+    let options = [...DEFAULT_OPTIONS];
+    let currentRotation = 0;
+    let isSpinning = false;
+
+    const canvas = document.getElementById('wheelCanvas');
+    const ctx = canvas.getContext('2d');
+    const spinBtn = document.getElementById('spinBtn');
+    const resultBox = document.getElementById('resultBox');
+    const optionsInput = document.getElementById('optionsInput');
+
+    // 初始化
+    window.addEventListener('DOMContentLoaded', () => {
+      optionsInput.value = options.join('\n');
+      drawWheel();
+    });
+
+    window.addEventListener('resize', drawWheel);
+
+    function drawWheel() {
+      // 高解析度 Retina 支援，確保手機版文字清晰
+      const dpr = window.devicePixelRatio || 1;
+      const rect = canvas.getBoundingClientRect();
+      const size = Math.round(rect.width || 320);
+
+      canvas.width = size * dpr;
+      canvas.height = size * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      const cx = size / 2;
+      const cy = size / 2;
+      const radius = cx - 4;
+
+      ctx.clearRect(0, 0, size, size);
+
+      if (options.length === 0) {
+        ctx.fillStyle = '#e2e8f0';
+        ctx.beginPath();
+        ctx.arc(cx, cy, radius, 0, 2 * Math.PI);
+        ctx.fill();
+        ctx.fillStyle = '#64748b';
+        ctx.font = 'bold 16px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('請至少輸入一個選項', cx, cy + 6);
+        spinBtn.disabled = true;
+        return;
+      }
+
+      spinBtn.disabled = false;
+      const sliceAngle = (2 * Math.PI) / options.length;
+
+      // 依選項數量自動調整字體大小
+      let fontSize = 16;
+      if (options.length > 10) fontSize = 14;
+      if (options.length > 16) fontSize = 12;
+
+      options.forEach((item, i) => {
+        const startAngle = i * sliceAngle - Math.PI / 2;
+        const endAngle = startAngle + sliceAngle;
+
+        // 繪製扇形
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.arc(cx, cy, radius, startAngle, endAngle);
+        ctx.closePath();
+        ctx.fillStyle = COLORS[i % COLORS.length];
+        ctx.fill();
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        // 繪製文字
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate(startAngle + sliceAngle / 2);
+        ctx.textAlign = 'right';
+        ctx.fillStyle = '#ffffff';
+        ctx.font = `700 ${fontSize}px -apple-system, BlinkMacSystemFont, "PingFang TC", sans-serif`;
+
+        const maxLen = options.length > 12 ? 6 : 8;
+        const label = item.length > maxLen ? item.slice(0, maxLen - 1) + '…' : item;
+        ctx.fillText(label, radius - 16, fontSize / 3);
+        ctx.restore();
+      });
+    }
+
+    function spinWheel() {
+      if (isSpinning || options.length === 0) return;
+
+      isSpinning = true;
+      spinBtn.disabled = true;
+      resultBox.classList.remove('winner');
+      resultBox.textContent = '轉動中...';
+
+      const sliceDeg = 360 / options.length;
+      const winningIndex = Math.floor(Math.random() * options.length);
+
+      // 多轉 6 圈後精準停在中獎扇形中心
+      const extraSpins = 6 * 360;
+      const targetOffset = 360 - (winningIndex * sliceDeg + sliceDeg / 2);
+      const currentMod = currentRotation % 360;
+      const rotationDelta = extraSpins + (targetOffset - currentMod + 360) % 360;
+
+      currentRotation += rotationDelta;
+      canvas.style.transform = `rotate(${currentRotation}deg)`;
+
+      setTimeout(() => {
+        isSpinning = false;
+        spinBtn.disabled = false;
+        resultBox.classList.add('winner');
+        resultBox.textContent = `結果：${options[winningIndex]}`;
+      }, 4300);
+    }
+
+    function applyCustomOptions() {
+      const lines = optionsInput.value
+        .split('\n')
+        .map(s => s.trim())
+        .filter(s => s !== '');
+
+      if (lines.length === 0) {
+        alert('請至少輸入一個選項！');
+        return;
+      }
+
+      options = lines;
+      currentRotation = 0;
+      canvas.style.transition = 'none';
+      canvas.style.transform = 'rotate(0deg)';
+      drawWheel();
+
+      // 恢復動畫效果
+      requestAnimationFrame(() => {
+        canvas.style.transition = 'transform 4.2s cubic-bezier(0.12, 0.8, 0.15, 1)';
+      });
+
+      resultBox.classList.remove('winner');
+      resultBox.textContent = '已套用新選項，按開始吧！';
+    }
+
+    function resetOptions() {
+      options = [...DEFAULT_OPTIONS];
+      optionsInput.value = options.join('\n');
+      applyCustomOptions();
+      resultBox.textContent = '已還原預設選項';
+    }
+  </script>
+</body>
+</html>
